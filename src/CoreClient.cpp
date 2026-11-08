@@ -29,6 +29,10 @@
 
 #include "Logger.h"
 
+// Per-frame diagnostics: first frame, then about once a minute at 30 fps.
+// More often filled the journal and wore the SD card for no benefit.
+static constexpr int kFrameLogEvery = 1800;
+
 namespace {
 auto socketStateToString(QAbstractSocket::SocketState state) -> QString {
     switch (state) {
@@ -686,7 +690,7 @@ auto CoreClient::parseAndHandleEvent(const QJsonDocument& doc) -> void {
                 m_lastH264EventArrival.isValid() ? m_lastH264EventArrival.elapsed() : -1;
             m_lastH264EventArrival.restart();
 
-            if (m_h264EventCount == 1 || (m_h264EventCount % 30) == 0) {
+            if (m_h264EventCount == 1 || (m_h264EventCount % kFrameLogEvery) == 0) {
                 Logger::instance().infoContext(
                     "CoreClient", "H.264 media event arrival cadence",
                     {{"count", m_h264EventCount},
@@ -913,7 +917,7 @@ auto CoreClient::parseAndHandleEvent(const QJsonDocument& doc) -> void {
                         m_lastH264Emit.isValid() ? m_lastH264Emit.elapsed() : -1;
                     m_lastH264Emit.restart();
 
-                    if (m_h264EmitCount == 1 || (m_h264EmitCount % 30) == 0) {
+                    if (m_h264EmitCount == 1 || (m_h264EmitCount % kFrameLogEvery) == 0) {
                         Logger::instance().infoContext(
                             "CoreClient", "H.264 frame emission cadence",
                             {{"count", m_h264EmitCount},
@@ -951,7 +955,7 @@ auto CoreClient::parseAndHandleEvent(const QJsonDocument& doc) -> void {
                 }
 
                 ++m_jpegEmitCount;
-                if (m_jpegEmitCount == 1 || (m_jpegEmitCount % 30) == 0) {
+                if (m_jpegEmitCount == 1 || (m_jpegEmitCount % kFrameLogEvery) == 0) {
                     Logger::instance().infoContext(
                         "CoreClient", "JPEG fallback frame emission cadence",
                         {{"count", m_jpegEmitCount},

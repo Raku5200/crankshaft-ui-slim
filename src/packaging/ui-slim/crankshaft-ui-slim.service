@@ -65,7 +65,8 @@ Environment="XDG_CACHE_HOME=/var/cache/crankshaft"
 # Debug output (set to 1 for verbose logging)
 Environment="SLIM_UI_DEBUG=0"
 Environment="SLIM_UI_LOG_LEVEL=info"
-Environment="SLIM_UI_LOG_FILE=/var/log/crankshaft/ui_slim.log"
+# Journal only (Save logs reads it); set a path here to also write a file.
+Environment="SLIM_UI_LOG_FILE="
 Environment="QT_LOGGING_RULES=*.debug=false"
 
 # QML engine settings

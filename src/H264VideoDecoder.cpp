@@ -25,6 +25,10 @@
 
 #include "Logger.h"
 
+// Per-frame diagnostics: first frame, then about once a minute at 30 fps.
+// More often filled the journal and wore the SD card for no benefit.
+static constexpr int kFrameLogEvery = 1800;
+
 namespace {
 constexpr guint kMaxBuffers = 2;
 constexpr const char* kSoftwareDecoderElementName = "avdec_h264";
@@ -362,7 +366,7 @@ auto H264VideoDecoder::pushFrame(const QByteArray& data, int width, int height) 
 
     const GstFlowReturn result = gst_app_src_push_buffer(GST_APP_SRC(m_appsrc), buffer);
     ++m_pushedFrameCount;
-    if (m_pushedFrameCount == 1 || (m_pushedFrameCount % 30) == 0) {
+    if (m_pushedFrameCount == 1 || (m_pushedFrameCount % kFrameLogEvery) == 0) {
         Logger::instance().infoContext(
             "H264VideoDecoder", "H.264 appsrc push cadence",
             {{"count", static_cast<qulonglong>(m_pushedFrameCount)},
@@ -370,7 +374,7 @@ auto H264VideoDecoder::pushFrame(const QByteArray& data, int width, int height) 
              {"bytes", data.size()},
              {"flow", static_cast<int>(result)}});
     }
-    if (m_pushedFrameCount == 1 || (m_pushedFrameCount % 120) == 0) {
+    if (m_pushedFrameCount == 1 || (m_pushedFrameCount % kFrameLogEvery) == 0) {
         Logger::instance().debugContext(
             "H264VideoDecoder", "Pushed encoded H.264 buffer to appsrc",
             {{"count", static_cast<qulonglong>(m_pushedFrameCount)},
@@ -477,7 +481,7 @@ auto H264VideoDecoder::onPadProbe(GstPad* pad, GstPadProbeInfo* info, gpointer u
             self->m_stageLastNs.insert(stage, nowNs);
 
             const quint64 stageCount = ++self->m_stageCounts[stage];
-            if (stageCount == 1 || (stageCount % 30) == 0) {
+            if (stageCount == 1 || (stageCount % kFrameLogEvery) == 0) {
                 Logger::instance().infoContext(
                     "H264VideoDecoder", "GStreamer stage cadence",
                     {{"stage", stage},
@@ -517,7 +521,7 @@ auto H264VideoDecoder::onPadProbe(GstPad* pad, GstPadProbeInfo* info, gpointer u
                         self->m_decoderStartTimesNs.erase(it);
                         ++self->m_decoderTimingSampleCount;
                         if (self->m_decoderTimingSampleCount == 1 ||
-                            (self->m_decoderTimingSampleCount % 30) == 0) {
+                            (self->m_decoderTimingSampleCount % kFrameLogEvery) == 0) {
                             Logger::instance().infoContext(
                                 "H264VideoDecoder", "H.264 decoder input-to-output timing",
                                 {{"count", static_cast<qulonglong>(self->m_decoderTimingSampleCount)},
@@ -533,7 +537,7 @@ auto H264VideoDecoder::onPadProbe(GstPad* pad, GstPadProbeInfo* info, gpointer u
 
         if (count) {
             ++(*count);
-            if (*count == 1 || (*count % 120) == 0) {
+            if (*count == 1 || (*count % kFrameLogEvery) == 0) {
                 Logger::instance().infoContext(
                     "H264VideoDecoder", "GStreamer buffer observed",
                     {{"element", elementName},
@@ -570,7 +574,7 @@ auto H264VideoDecoder::handleSample(GstSample* sample) -> GstFlowReturn {
     const int rowBytes = width * 4;
 
     ++m_sampleCount;
-    if (m_sampleCount == 1 || (m_sampleCount % 120) == 0) {
+    if (m_sampleCount == 1 || (m_sampleCount % kFrameLogEvery) == 0) {
         Logger::instance().infoContext(
             "H264VideoDecoder", "Received decoded RGBA sample from appsink",
             {{"count", static_cast<qulonglong>(m_sampleCount)},
@@ -607,7 +611,7 @@ auto H264VideoDecoder::handleSample(GstSample* sample) -> GstFlowReturn {
     const qint64 conversionElapsedUs = (monotonicNs() - conversionStartNs) / 1000;
     ++m_conversionTimingSampleCount;
     if (m_conversionTimingSampleCount == 1 ||
-        (m_conversionTimingSampleCount % 30) == 0) {
+        (m_conversionTimingSampleCount % kFrameLogEvery) == 0) {
         Logger::instance().infoContext(
             "H264VideoDecoder", "Decoded BGRA frame copy timing",
             {{"count", static_cast<qulonglong>(m_conversionTimingSampleCount)},
@@ -671,7 +675,7 @@ auto H264VideoDecoder::handleYuvSample(GstBuffer* buffer, const GstVideoInfo& in
     gst_video_frame_unmap(&source);
 
     ++m_sampleCount;
-    if (m_sampleCount == 1 || (m_sampleCount % 120) == 0) {
+    if (m_sampleCount == 1 || (m_sampleCount % kFrameLogEvery) == 0) {
         Logger::instance().infoContext(
             "H264VideoDecoder", "Decoded YUV frame handed to QVideoSink",
             {{"count", static_cast<qulonglong>(m_sampleCount)},

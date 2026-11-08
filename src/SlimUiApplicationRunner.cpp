@@ -168,9 +168,16 @@ int runSlimUiApplication(int argc, char* argv[], const QString& version) {
 
     Logger::instance().setLogFile(logFilePath);
 
-    bool debugMode = parser.isSet(debugOption) || qEnvironmentVariableIsSet("SLIM_UI_DEBUG");
-    const bool touchDebugMode = parser.isSet(touchDebugOption) ||
-                                qEnvironmentVariableIsSet("SLIM_UI_TOUCH_DEBUG");
+    // "SLIM_UI_DEBUG=0" (as the service sets it) must mean off: only 1/true/yes/on
+    // turn these on. Checking for presence alone left debug logging on in every
+    // car, about two thirds of all UI log lines.
+    const auto envFlag = [](const char* name) {
+        const QString v = qEnvironmentVariable(name).trimmed().toLower();
+        return v == QLatin1String("1") || v == QLatin1String("true") ||
+               v == QLatin1String("yes") || v == QLatin1String("on");
+    };
+    bool debugMode = parser.isSet(debugOption) || envFlag("SLIM_UI_DEBUG");
+    const bool touchDebugMode = parser.isSet(touchDebugOption) || envFlag("SLIM_UI_TOUCH_DEBUG");
 
     if (debugMode || logLevel == "debug") {
         Logger::instance().setLevel(Logger::Level::Debug);

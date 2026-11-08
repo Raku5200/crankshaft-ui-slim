@@ -29,6 +29,10 @@
 #include <QVideoFrame>
 #include <QThread>
 
+// Per-frame diagnostics: first frame, then about once a minute at 30 fps.
+// More often filled the journal and wore the SD card for no benefit.
+static constexpr int kFrameLogEvery = 1800;
+
 namespace {
 constexpr int kProjectionFrameIntervalMs = 33;
 constexpr int kLowPowerProjectionFrameIntervalMs = 67;
@@ -154,7 +158,7 @@ void AndroidAutoFacade::setProjectionVideoSink(QObject* sink) {
             [this](const QVideoFrame& frame) {
                 ++m_loggedQmlSinkFrameCount;
                 if (m_loggedQmlSinkFrameCount == 1 ||
-                    (m_loggedQmlSinkFrameCount % 30) == 0) {
+                    (m_loggedQmlSinkFrameCount % kFrameLogEvery) == 0) {
                     Logger::instance().infoContext(
                         "AndroidAutoFacade",
                         QString("QML QVideoSink videoFrameChanged: count=%1 valid=%2 size=%3x%4 pixelFormat=%5")
@@ -375,7 +379,7 @@ auto AndroidAutoFacade::onCoreH264VideoFrameReceived(const QByteArray& frameData
         m_lastH264InputArrival.isValid() ? m_lastH264InputArrival.elapsed() : -1;
     m_lastH264InputArrival.restart();
 
-    if (m_h264InputArrivalCount == 1 || (m_h264InputArrivalCount % 30) == 0) {
+    if (m_h264InputArrivalCount == 1 || (m_h264InputArrivalCount % kFrameLogEvery) == 0) {
         Logger::instance().infoContext(
             "AndroidAutoFacade", "H.264 facade input cadence",
             {{"count", m_h264InputArrivalCount},
@@ -403,7 +407,7 @@ auto AndroidAutoFacade::onCoreH264VideoFrameReceived(const QByteArray& frameData
     m_h264Decoder->pushFrame(frameData, width, height);
     checkH264Stall();
 
-    if (m_h264InputArrivalCount == 1 || (m_h264InputArrivalCount % 30) == 0) {
+    if (m_h264InputArrivalCount == 1 || (m_h264InputArrivalCount % kFrameLogEvery) == 0) {
         Logger::instance().infoContext(
             "AndroidAutoFacade", "H.264 facade pushFrame completed",
             {{"count", m_h264InputArrivalCount},
