@@ -70,7 +70,7 @@ Rectangle {
         Stat { iconSource: "qrc:/qml/assets/infobar-speed.png"
             value: bar.ibus ? bar.ibus.avgSpeed : ""; unit: bar.ibus ? bar.ibus.speedUnit : "" }
         Stat { iconSource: "qrc:/qml/assets/infobar-temp.png"
-            value: bar.ibus ? bar.ibus.outsideTemp : ""; unit: bar.ibus ? bar.ibus.temperatureUnit : "" }
+            value: bar.ibus ? bar.ibus.outsideTemp : "" }  // thermometer icon is enough; no °C
     }
 
     Text {
