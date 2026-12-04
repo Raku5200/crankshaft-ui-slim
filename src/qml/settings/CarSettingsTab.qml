@@ -117,6 +117,22 @@ Item {
                     checked: root.preferencesFacade && root.preferencesFacade.ibusParkingSensors
                     onToggled: (on) => { if (root.preferencesFacade) root.preferencesFacade.ibusParkingSensors = on }
                 }
+
+                ToggleRow {
+                    title: qsTr("Show the reversing camera", "SettingsPanel")
+                    note: (typeof _reverseCamera !== "undefined" && _reverseCamera && _reverseCamera.present)
+                          ? qsTr("Camera found (%1). Parking sensor distances are drawn on the picture.", "SettingsPanel").arg(_reverseCamera.device)
+                          : qsTr("No USB camera found. Plug in a UVC camera; until then the parking sensor screen shows.", "SettingsPanel")
+                    checked: root.preferencesFacade && root.preferencesFacade.reverseCamera
+                    onToggled: (on) => { if (root.preferencesFacade) root.preferencesFacade.reverseCamera = on }
+                }
+
+                ToggleRow {
+                    title: qsTr("Mirror the camera picture", "SettingsPanel")
+                    note: qsTr("Turn off if the picture is the wrong way round (some reversing cameras mirror it already).", "SettingsPanel")
+                    checked: root.preferencesFacade && root.preferencesFacade.reverseCameraMirrored
+                    onToggled: (on) => { if (root.preferencesFacade) root.preferencesFacade.reverseCameraMirrored = on }
+                }
             }
 
             Components.SettingsCard {

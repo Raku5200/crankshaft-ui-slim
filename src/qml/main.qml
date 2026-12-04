@@ -1396,10 +1396,38 @@ ApplicationWindow {
             onWantedChanged: if (!wanted) dismissed = false
             anchors.fill: parent
             z: 50
-            visible: wanted && !dismissed
+            visible: wanted && !dismissed && !reverseCameraScreen.visible
             parking: typeof _ibus !== "undefined" && _ibus.parking ? _ibus.parking : ({})
             distanceUnit: ibusData.distanceUnit
             onCloseRequested: dismissed = true
+        }
+
+        // USB reversing camera with the PDC zones drawn on the picture. Only
+        // in reverse, with a camera plugged in; if it can't start, the PDC
+        // screen above shows instead. Android Auto's video pauses meanwhile.
+        Mk4.ReverseCameraScreen {
+            id: reverseCameraScreen
+            property bool dismissed: false
+            readonly property bool hasCamera: typeof _reverseCamera !== "undefined" && !!_reverseCamera
+            readonly property bool wanted: hasCamera && _reverseCamera.present
+                                           && inReverse
+                                           && (!_preferencesFacade || _preferencesFacade.reverseCamera)
+            // Automatic/SMG: the cluster reports reverse. Manual gearboxes
+            // report no gear (0), so there the PDC switching on means reverse.
+            readonly property bool inReverse: typeof _ibus !== "undefined" && !!_ibus.obc
+                                              && (_ibus.obc.reverse === true
+                                                  || (Number(_ibus.obc.gear) === 0 && parkingScreen.wanted))
+            onWantedChanged: if (!wanted) dismissed = false
+            readonly property bool cameraOn: wanted && !dismissed
+            onCameraOnChanged: if (hasCamera) _reverseCamera.active = cameraOn
+            anchors.fill: parent
+            z: 51
+            visible: cameraOn && !_reverseCamera.failed
+            camera: hasCamera ? _reverseCamera : null
+            mirrored: !_preferencesFacade || _preferencesFacade.reverseCameraMirrored
+            parking: typeof _ibus !== "undefined" && _ibus.parking ? _ibus.parking : ({})
+            distanceUnit: ibusData.distanceUnit
+            onCloseRequested: { dismissed = true; parkingScreen.dismissed = true }
         }
     }
 }

@@ -36,6 +36,8 @@ const char* KEY_IBUSBMBTINPUT = "slim_ui.ibus.bmbtInput";
 const char* KEY_IBUSMFLINPUT = "slim_ui.ibus.mflInput";
 const char* KEY_IBUSCLUSTERTEXT = "slim_ui.ibus.clusterText";
 const char* KEY_IBUSPARKINGSENSORS = "slim_ui.ibus.parkingSensors";
+const char* KEY_REVERSECAMERA = "slim_ui.reverseCamera.enabled";
+const char* KEY_REVERSECAMERAMIRRORED = "slim_ui.reverseCamera.mirrored";
 const char* KEY_CONNECTION_PREFERENCE = "slim_ui.connection.preference";
 const char* KEY_THEME_MODE = "slim_ui.theme.mode";
 const char* KEY_LAST_CONNECTED_DEVICE_ID = "slim_ui.device.lastConnected";
@@ -250,6 +252,8 @@ auto PreferencesFacade::loadSettings() -> void {
     m_ibusMflInput = loadSetting(KEY_IBUSMFLINPUT, true).toBool();
     m_ibusClusterText = loadSetting(KEY_IBUSCLUSTERTEXT, true).toBool();
     m_ibusParkingSensors = loadSetting(KEY_IBUSPARKINGSENSORS, true).toBool();
+    m_reverseCamera = loadSetting(KEY_REVERSECAMERA, true).toBool();
+    m_reverseCameraMirrored = loadSetting(KEY_REVERSECAMERAMIRRORED, true).toBool();
     m_connectionPreference =
         loadSetting(KEY_CONNECTION_PREFERENCE, QStringLiteral("AUTO")).toString();
     m_themeMode = loadSetting(KEY_THEME_MODE, QStringLiteral("DARK")).toString();
@@ -300,6 +304,8 @@ auto PreferencesFacade::saveSettings() -> void {
     saveSetting(KEY_IBUSMFLINPUT, m_ibusMflInput);
     saveSetting(KEY_IBUSCLUSTERTEXT, m_ibusClusterText);
     saveSetting(KEY_IBUSPARKINGSENSORS, m_ibusParkingSensors);
+    saveSetting(KEY_REVERSECAMERA, m_reverseCamera);
+    saveSetting(KEY_REVERSECAMERAMIRRORED, m_reverseCameraMirrored);
     saveSetting(KEY_CONNECTION_PREFERENCE, m_connectionPreference);
     saveSetting(KEY_THEME_MODE, m_themeMode);
     saveSetting(KEY_LAST_CONNECTED_DEVICE_ID, m_lastConnectedDeviceId);
@@ -364,6 +370,24 @@ auto PreferencesFacade::setIbusParkingSensors(bool value) -> void {
     emit ibusParkingSensorsChanged(m_ibusParkingSensors);
 }
 
+auto PreferencesFacade::setReverseCamera(bool value) -> void {
+    if (value == m_reverseCamera) {
+        return;
+    }
+    m_reverseCamera = value;
+    saveSetting(KEY_REVERSECAMERA, m_reverseCamera);
+    emit reverseCameraChanged(m_reverseCamera);
+}
+
+auto PreferencesFacade::setReverseCameraMirrored(bool value) -> void {
+    if (value == m_reverseCameraMirrored) {
+        return;
+    }
+    m_reverseCameraMirrored = value;
+    saveSetting(KEY_REVERSECAMERAMIRRORED, m_reverseCameraMirrored);
+    emit reverseCameraMirroredChanged(m_reverseCameraMirrored);
+}
+
 auto PreferencesFacade::resetToDefaults() -> void {
     Logger::instance().infoContext(QStringLiteral("PreferencesFacade"),
                                    QStringLiteral("Resetting settings to factory defaults"));
@@ -379,6 +403,8 @@ auto PreferencesFacade::resetToDefaults() -> void {
     m_ibusMflInput = true;
     m_ibusClusterText = true;
     m_ibusParkingSensors = true;
+    m_reverseCamera = true;
+    m_reverseCameraMirrored = true;
     m_connectionPreference = QStringLiteral("AUTO");
     m_themeMode = QStringLiteral("DARK");
     m_lastConnectedDeviceId.clear();
@@ -396,6 +422,8 @@ auto PreferencesFacade::resetToDefaults() -> void {
     emit ibusMflInputChanged(m_ibusMflInput);
     emit ibusClusterTextChanged(m_ibusClusterText);
     emit ibusParkingSensorsChanged(m_ibusParkingSensors);
+    emit reverseCameraChanged(m_reverseCamera);
+    emit reverseCameraMirroredChanged(m_reverseCameraMirrored);
     emit connectionPreferenceChanged(m_connectionPreference);
     emit themeModeChanged(m_themeMode);
     emit lastConnectedDeviceIdChanged(m_lastConnectedDeviceId);

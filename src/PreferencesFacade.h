@@ -66,6 +66,10 @@ class PreferencesFacade : public QObject {
     Q_PROPERTY(bool ibusMflInput READ ibusMflInput WRITE setIbusMflInput NOTIFY ibusMflInputChanged)
     Q_PROPERTY(bool ibusClusterText READ ibusClusterText WRITE setIbusClusterText NOTIFY ibusClusterTextChanged)
     Q_PROPERTY(bool ibusParkingSensors READ ibusParkingSensors WRITE setIbusParkingSensors NOTIFY ibusParkingSensorsChanged)
+    /// Show the USB reversing camera in reverse (falls back to the PDC screen without one).
+    Q_PROPERTY(bool reverseCamera READ reverseCamera WRITE setReverseCamera NOTIFY reverseCameraChanged)
+    /// Mirror the camera picture (off for cameras that already mirror it).
+    Q_PROPERTY(bool reverseCameraMirrored READ reverseCameraMirrored WRITE setReverseCameraMirrored NOTIFY reverseCameraMirroredChanged)
     /// Sound output chosen by the user (PipeWire sink name); empty = system default.
     Q_PROPERTY(QString audioOutputDevice READ audioOutputDevice WRITE setAudioOutputDevice NOTIFY
                    audioOutputDeviceChanged)
@@ -111,6 +115,8 @@ public:
     [[nodiscard]] auto ibusMflInput() const -> bool { return m_ibusMflInput; }
     [[nodiscard]] auto ibusClusterText() const -> bool { return m_ibusClusterText; }
     [[nodiscard]] auto ibusParkingSensors() const -> bool { return m_ibusParkingSensors; }
+    [[nodiscard]] auto reverseCamera() const -> bool { return m_reverseCamera; }
+    [[nodiscard]] auto reverseCameraMirrored() const -> bool { return m_reverseCameraMirrored; }
     [[nodiscard]] auto connectionPreference() const -> QString;
     [[nodiscard]] auto themeMode() const -> QString;
     [[nodiscard]] auto lastConnectedDeviceId() const -> QString;
@@ -127,6 +133,8 @@ public:
     void setIbusMflInput(bool value);
     void setIbusClusterText(bool value);
     void setIbusParkingSensors(bool value);
+    void setReverseCamera(bool value);
+    void setReverseCameraMirrored(bool value);
     void setConnectionPreference(const QString& mode);
     auto setThemeMode(const QString& mode) -> void;
     auto setLastConnectedDeviceId(const QString& deviceId) -> void;
@@ -152,6 +160,8 @@ signals:
     void ibusMflInputChanged(bool value);
     void ibusClusterTextChanged(bool value);
     void ibusParkingSensorsChanged(bool value);
+    void reverseCameraChanged(bool value);
+    void reverseCameraMirroredChanged(bool value);
     void connectionPreferenceChanged(const QString& mode);
     void themeModeChanged(const QString& mode);
     void lastConnectedDeviceIdChanged(const QString& deviceId);
@@ -217,6 +227,8 @@ private:
     bool m_ibusMflInput = true;
     bool m_ibusClusterText = true;
     bool m_ibusParkingSensors = true;
+    bool m_reverseCamera = true;
+    bool m_reverseCameraMirrored = true;
     QString m_connectionPreference = QStringLiteral("USB");  ///< Default USB
     QString m_themeMode = QStringLiteral("DARK");            ///< Default dark
     QString m_lastConnectedDeviceId;

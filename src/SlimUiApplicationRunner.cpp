@@ -57,6 +57,7 @@
 #include "ProjectionInfoFacade.h"
 #include "IbusFacade.h"
 #include "SystemFacade.h"
+#include "ReverseCamera.h"
 #include "CursorAutoHider.h"
 #include "ServiceProvider.h"
 #include "TouchEventForwarder.h"
@@ -224,6 +225,7 @@ int runSlimUiApplication(int argc, char* argv[], const QString& version) {
         ProjectionInfoFacade projectionInfo;
         IbusFacade ibusFacade(services.androidAutoService());
         SystemFacade systemFacade(services.androidAutoService());
+        ReverseCamera reverseCamera(services.androidAutoService());
         if (CoreClient* coreClient = services.androidAutoService()) {
             QObject::connect(coreClient, &CoreClient::projectionInfoReceived, &projectionInfo,
                              &ProjectionInfoFacade::handleEvent);
@@ -340,6 +342,7 @@ int runSlimUiApplication(int argc, char* argv[], const QString& version) {
         engine.rootContext()->setContextProperty("_projectionInfo", &projectionInfo);
         engine.rootContext()->setContextProperty("_ibus", &ibusFacade);
         engine.rootContext()->setContextProperty("_system", &systemFacade);
+        engine.rootContext()->setContextProperty("_reverseCamera", &reverseCamera);
         // MK4-navigation-style menu is on by default; CRANKSHAFT_UI_STYLE=classic turns it off.
         engine.rootContext()->setContextProperty(
             "_mk4Enabled",
