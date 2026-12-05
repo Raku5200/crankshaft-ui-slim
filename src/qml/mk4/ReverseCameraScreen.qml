@@ -30,6 +30,7 @@ Rectangle {
     property real farY: 0.42        // ground line at rangeCm, fraction of screen height
     property real farHeight: 0.16   // block height at rangeCm, fraction of screen height
     property int fullCm: 25         // this close or closer: the section is filled
+    property real farScale: 0.45    // box width at rangeCm, as a share of its section
     // Outer sensors are aimed outwards (E39: about 20 degrees), so their
     // ground line is tilted: the outer end is nearer, so lower.
     property real outerAngleDeg: 20
@@ -98,7 +99,9 @@ Rectangle {
             // Screen sections left to right. Mirrored, screen left is the car's left.
             const keys = root.mirrored ? root.rearKeys : root.rearKeys.slice().reverse()
             const tilt = Math.tan(root.outerAngleDeg * Math.PI / 180) * 0.5
-            for (let i = 0; i < 4; ++i) {
+            // Furthest first, so nearer boxes are drawn in front.
+            const order = [0, 1, 2, 3].sort((p, q) => root.cm(keys[q]) - root.cm(keys[p]))
+            for (const i of order) {
                 const d = root.cm(keys[i])
                 if (!root.inRange(d)) continue
                 // 0 at fullCm or closer, 1 at rangeCm.
@@ -106,10 +109,15 @@ Rectangle {
                 const near = 1 - t
                 const lineY = H * (root.farY + (1 - root.farY) * Math.pow(near, 1.6))
                 const h = H * (root.farHeight + (1 - root.farHeight) * Math.pow(near, 2))
-                const xa = i * colW + gap / 2, xb = (i + 1) * colW - gap / 2
+                // Perspective: further away, the box shrinks towards the
+                // centre of the picture (full section width when close).
+                const sc = root.farScale + (1 - root.farScale) * Math.pow(near, 1.2)
+                const vx = W / 2
+                const xa = vx + (i * colW + gap / 2 - vx) * sc
+                const xb = vx + ((i + 1) * colW - gap / 2 - vx) * sc
                 // Outer sections: tilt the ground line, outer end lower.
                 let ya = lineY, yb = lineY
-                const rise = (i === 0 || i === 3) ? tilt * colW * (0.3 + 0.7 * t) : 0
+                const rise = (i === 0 || i === 3) ? tilt * (xb - xa) * (0.3 + 0.7 * t) : 0
                 if (i === 0) { ya = lineY + rise / 2; yb = lineY - rise / 2 }
                 if (i === 3) { ya = lineY - rise / 2; yb = lineY + rise / 2 }
                 const c = Qt.color(root.zoneColor(d))
