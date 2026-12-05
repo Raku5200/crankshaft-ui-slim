@@ -30,6 +30,17 @@ Rectangle {
     property real laneRight: 0.85
     property real blockHeight: 0.48  // block height at the bumper, fraction of screen height
 
+    // Rear PDC sensors, car's left to right: position across the bumper (cm
+    // from the centre, right positive) and aim (degrees outwards from straight
+    // back, right positive). E39: the outer sensors sit at the corners aimed
+    // 30 degrees out, so what they see is off to the side and nearer than it
+    // would be straight behind.
+    readonly property var rearKeys: ["rearLeft", "rearCenterLeft", "rearCenterRight", "rearRight"]
+    property var sensorXCm: [-72, -24, 24, 72]
+    property var sensorAngleDeg: [-30, 0, 0, 30]
+    property real zoneWidthCm: 50
+    property real carHalfWidthCm: 90
+
     signal closeRequested()
 
     color: "#000000"
@@ -90,34 +101,55 @@ Rectangle {
             ctx.reset()
             const W = width, H = height
             const vy = H * root.horizonY, yb = H * root.bumperY, vx = W / 2
-            const x0 = W * root.laneLeft, x1 = W * root.laneRight
-            // Screen y of the ground at distance d (cm): perspective, 0 cm at the bumper.
+            // Ground point (x cm to the car's right, z cm behind the bumper)
+            // to screen. Perspective: depth by yOf, sideways along lines that
+            // meet at the horizon; the car's width spans the lane at the bumper.
             const k = 55
             const groundTop = vy + (yb - vy) * 0.17
-            const yOf = d => groundTop + (yb - groundTop) * k / (k + d)
-            // x of a lane line through the bumper point x, at height y.
-            const xAt = (x, y) => vx + (x - vx) * (y - vy) / (yb - vy)
-            // Left to right on screen. Mirrored, screen left is the car's left.
-            const keys = root.mirrored
-                ? ["rearLeft", "rearCenterLeft", "rearCenterRight", "rearRight"]
-                : ["rearRight", "rearCenterRight", "rearCenterLeft", "rearLeft"]
+            const yOf = z => groundTop + (yb - groundTop) * k / (k + Math.max(0, z))
+            const perCm = W * (root.laneRight - root.laneLeft) / (2 * root.carHalfWidthCm)
+            const flip = root.mirrored ? 1 : -1   // mirrored: car's left on screen left
+            const project = (x, z) => {
+                const y = yOf(z)
+                const xb = vx + flip * x * perCm
+                return { x: vx + (xb - vx) * (y - vy) / (yb - vy), y: y, s: (y - vy) / (yb - vy) }
+            }
             for (let i = 0; i < 4; ++i) {
-                const d = root.cm(keys[i])
+                const d = root.cm(root.rearKeys[i])
                 if (!root.inRange(d)) continue
-                const y = yOf(d)
-                const s = (y - vy) / (yb - vy)          // 1 at the bumper, smaller further away
-                const h = H * root.blockHeight * s
-                const xa = xAt(x0 + (x1 - x0) * i / 4 + 4, y)
-                const xb = xAt(x0 + (x1 - x0) * (i + 1) / 4 - 4, y)
+                // The obstacle lies along the sensor's axis; the zone is drawn
+                // as a strip across that axis, zoneWidthCm wide.
+                const a = root.sensorAngleDeg[i] * Math.PI / 180
+                const cx = root.sensorXCm[i] + d * Math.sin(a)
+                const cz = d * Math.cos(a)
+                const hw = root.zoneWidthCm / 2
+                const p1 = project(cx - hw * Math.cos(a), cz + hw * Math.sin(a))
+                const p2 = project(cx + hw * Math.cos(a), cz - hw * Math.sin(a))
+                const h1 = H * root.blockHeight * p1.s
+                const h2 = H * root.blockHeight * p2.s
+                const mid = project(cx, cz)
+                const hm = H * root.blockHeight * mid.s
                 const c = Qt.color(root.zoneColor(d))
-                const g = ctx.createLinearGradient(0, y, 0, y - h)
+                const g = ctx.createLinearGradient(0, mid.y, 0, mid.y - hm)
                 g.addColorStop(0.0, Qt.rgba(c.r, c.g, c.b, 0.80))
                 g.addColorStop(0.35, Qt.rgba(c.r, c.g, c.b, 0.38))
                 g.addColorStop(1.0, Qt.rgba(c.r, c.g, c.b, 0.0))
                 ctx.fillStyle = g
-                ctx.fillRect(xa, y - h, xb - xa, h)
-                ctx.fillStyle = c
-                ctx.fillRect(xa, y - 4 * s, xb - xa, Math.max(3, 6 * s))
+                ctx.beginPath()
+                ctx.moveTo(p1.x, p1.y)
+                ctx.lineTo(p2.x, p2.y)
+                ctx.lineTo(p2.x, p2.y - h2)
+                ctx.lineTo(p1.x, p1.y - h1)
+                ctx.closePath()
+                ctx.fill()
+                // Solid line on the ground where the obstacle is.
+                ctx.strokeStyle = c
+                ctx.lineWidth = Math.max(3, 6 * mid.s)
+                ctx.lineCap = "round"
+                ctx.beginPath()
+                ctx.moveTo(p1.x, p1.y)
+                ctx.lineTo(p2.x, p2.y)
+                ctx.stroke()
             }
         }
     }
