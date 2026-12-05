@@ -30,7 +30,7 @@ Rectangle {
     property real farY: 0.42        // ground line at rangeCm, fraction of screen height
     property real farHeight: 0.16   // block height at rangeCm, fraction of screen height
     property int fullCm: 25         // this close or closer: the section is filled
-    // Outer sensors are aimed outwards (E39: about 25 degrees), so their
+    // Outer sensors are aimed outwards (E39: about 20 degrees), so their
     // ground line is tilted: the outer end is nearer, so lower.
     property real outerAngleDeg: 20
 
