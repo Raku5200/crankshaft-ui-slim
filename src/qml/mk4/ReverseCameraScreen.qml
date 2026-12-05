@@ -32,7 +32,7 @@ Rectangle {
     property int fullCm: 25         // this close or closer: the section is filled
     // Outer sensors are aimed outwards (E39: about 25 degrees), so their
     // ground line is tilted: the outer end is nearer, so lower.
-    property real outerAngleDeg: 25
+    property real outerAngleDeg: 20
 
     signal closeRequested()
 
