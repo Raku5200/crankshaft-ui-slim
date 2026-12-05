@@ -109,15 +109,29 @@ Rectangle {
                 const near = 1 - t
                 const lineY = H * (root.farY + (1 - root.farY) * Math.pow(near, 1.6))
                 const h = H * (root.farHeight + (1 - root.farHeight) * Math.pow(near, 2))
-                // Perspective: further away, the box shrinks towards the
-                // centre of the picture (full section width when close).
+                // Perspective: further away, the box gets smaller. Inner
+                // boxes shrink straight towards the centre of the picture;
+                // outer boxes follow their sensor's angle outwards instead,
+                // and lean outwards, like the corner sensors' view.
                 const sc = root.farScale + (1 - root.farScale) * Math.pow(near, 1.2)
                 const vx = W / 2
-                const xa = vx + (i * colW + gap / 2 - vx) * sc
-                const xb = vx + ((i + 1) * colW - gap / 2 - vx) * sc
+                const outer = i === 0 || i === 3
+                const out = i === 0 ? -1 : 1                    // outwards on screen
+                const tanA = Math.tan(root.outerAngleDeg * Math.PI / 180)
+                const fullW = colW - gap
+                const boxW = fullW * sc
+                let cx
+                if (outer) {
+                    cx = (i + 0.5) * colW + out * (H - lineY) * tanA * 0.5
+                    cx = Math.max(boxW / 2 + gap, Math.min(W - boxW / 2 - gap, cx))
+                } else {
+                    cx = vx + ((i + 0.5) * colW - vx) * sc
+                }
+                const xa = cx - boxW / 2, xb = cx + boxW / 2
+                const lean = outer ? out * h * tanA * 0.5 : 0  // top edge shift
                 // Outer sections: tilt the ground line, outer end lower.
                 let ya = lineY, yb = lineY
-                const rise = (i === 0 || i === 3) ? tilt * (xb - xa) * (0.3 + 0.7 * t) : 0
+                const rise = outer ? tilt * boxW * (0.3 + 0.7 * t) : 0
                 if (i === 0) { ya = lineY + rise / 2; yb = lineY - rise / 2 }
                 if (i === 3) { ya = lineY - rise / 2; yb = lineY + rise / 2 }
                 const c = Qt.color(root.zoneColor(d))
@@ -129,8 +143,8 @@ Rectangle {
                 ctx.beginPath()
                 ctx.moveTo(xa, ya)
                 ctx.lineTo(xb, yb)
-                ctx.lineTo(xb, yb - h)
-                ctx.lineTo(xa, ya - h)
+                ctx.lineTo(xb + lean, yb - h)
+                ctx.lineTo(xa + lean, ya - h)
                 ctx.closePath()
                 ctx.fill()
                 ctx.strokeStyle = c
