@@ -31,6 +31,7 @@ Rectangle {
     property real farHeight: 0.16   // block height at rangeCm, fraction of screen height
     property int fullCm: 25         // this close or closer: the section is filled
     property real farScale: 0.45    // box width at rangeCm, as a share of its section
+    property real farEdgeMargin: 0.05 // outer boxes' gap to the picture edge at rangeCm
     // Outer sensors are aimed outwards (E39: about 20 degrees), so their
     // ground line is tilted: the outer end is nearer, so lower.
     property real outerAngleDeg: 20
@@ -109,24 +110,25 @@ Rectangle {
                 const near = 1 - t
                 const lineY = H * (root.farY + (1 - root.farY) * Math.pow(near, 1.6))
                 const h = H * (root.farHeight + (1 - root.farHeight) * Math.pow(near, 2))
-                // Perspective: further away, the box gets smaller. Inner
-                // boxes shrink straight towards the centre of the picture;
-                // outer boxes follow their sensor's angle outwards instead,
-                // and lean outwards, like the corner sensors' view.
+                // Perspective: further away, the box gets smaller. Outer boxes
+                // lean outwards, like the corner sensors' view.
                 const sc = root.farScale + (1 - root.farScale) * Math.pow(near, 1.2)
-                const vx = W / 2
                 const outer = i === 0 || i === 3
                 const out = i === 0 ? -1 : 1                    // outwards on screen
                 const tanA = Math.tan(root.outerAngleDeg * Math.PI / 180)
                 const fullW = colW - gap
                 const boxW = fullW * sc
-                let cx
-                if (outer) {
-                    cx = (i + 0.5) * colW + out * (H - lineY) * tanA * 0.5
-                    cx = Math.max(boxW / 2 + gap, Math.min(W - boxW / 2 - gap, cx))
-                } else {
-                    cx = vx + ((i + 0.5) * colW - vx) * sc
-                }
+                // Where the boxes sit: their full sections when close; at
+                // rangeCm, evenly spaced with a margin from the picture's
+                // edges (same gap between every pair of boxes). In between,
+                // they move with the same curve as their size.
+                const farW = fullW * root.farScale
+                const edge = W * root.farEdgeMargin
+                const farGap = (W - 2 * edge - 4 * farW) / 3
+                const nearCx = (i + 0.5) * colW
+                const farCx = edge + farW / 2 + i * (farW + farGap)
+                const k = 1 - Math.pow(near, 1.2)
+                const cx = nearCx + (farCx - nearCx) * k
                 const xa = cx - boxW / 2, xb = cx + boxW / 2
                 const lean = outer ? out * h * tanA * 0.5 : 0  // top edge shift
                 // Outer sections: tilt the ground line, outer end lower.
