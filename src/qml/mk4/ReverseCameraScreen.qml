@@ -3,10 +3,9 @@ import QtMultimedia
 import "."
 
 // Reversing camera with the parking sensors drawn on the picture. Each rear
-// PDC zone is a see-through block standing on the ground at the measured
-// distance: a solid line where the obstacle is, fading out towards the top,
-// green / yellow / red as it gets closer. The picture is split into four
-// sections, one per sensor; a very close obstacle fills its whole section.
+// PDC zone is a see-through panel with a bright outline (BMW style), standing
+// at the measured distance across the car's width, green / orange / red as it
+// gets closer; smaller and higher in the picture when further away.
 // Values come from core (IBus PDC module, cm; 255 = nothing in range).
 Rectangle {
     id: root
@@ -22,18 +21,18 @@ Rectangle {
     /// Furthest distance drawn (the PDC module reports about this far).
     property int rangeCm: 150
 
-    // The picture is split into four sections, one per rear sensor, car's
-    // left to right (mirrored). A zone's block stands on a ground line that
-    // drops from farY (at rangeCm) to the bottom as the obstacle comes
-    // closer, and grows until, at fullCm or less, it fills its whole section.
+    // BMW-style obstacle panels: four see-through panels with a bright
+    // outline, side by side across the car's width, standing at the
+    // obstacle. Further away they are smaller and higher in the picture
+    // (perspective); the outer two lean outwards like the corner sensors.
     readonly property var rearKeys: ["rearLeft", "rearCenterLeft", "rearCenterRight", "rearRight"]
-    property real farY: 0.42        // ground line at rangeCm, fraction of screen height
-    property real farHeight: 0.16   // block height at rangeCm, fraction of screen height
-    property int fullCm: 25         // this close or closer: the section is filled
-    property real farScale: 0.45    // box width at rangeCm, as a share of its section
-    property real farEdgeMargin: 0.05 // outer boxes' gap to the picture edge at rangeCm
-    // Outer sensors are aimed outwards (E39: about 20 degrees), so their
-    // ground line is tilted: the outer end is nearer, so lower.
+    property real nearY: 0.90       // panels' bottom edge at 0 cm, fraction of screen height
+    property real farY: 0.47        // ... at rangeCm
+    property real nearLane: 0.88    // car width at 0 cm, fraction of screen width
+    property real farLane: 0.36     // ... at rangeCm
+    property real panelAspect: 0.78 // panel height / inner panel width
+    property real panelGap: 0.035   // gap between panels, fraction of the lane width
+    // Outer sensors are aimed outwards (E39: about 20 degrees).
     property real outerAngleDeg: 20
 
     signal closeRequested()
@@ -45,7 +44,7 @@ Rectangle {
         return v === undefined || v === null ? -1 : Number(v)
     }
     function inRange(v) { return v >= 0 && v < 255 && v <= rangeCm }
-    function zoneColor(v) { return v < 40 ? "#E24B4A" : (v < 90 ? "#EF9F27" : "#97C459") }
+    function zoneColor(v) { return v < 40 ? "#E8322B" : (v < 90 ? "#F39A1E" : "#7CC243") }
     function closest(keys) {
         let best = -1
         for (const k of keys) {
@@ -95,65 +94,40 @@ Rectangle {
             const ctx = getContext("2d")
             ctx.reset()
             const W = width, H = height
-            const gap = 4
-            const colW = W / 4
-            // Screen sections left to right. Mirrored, screen left is the car's left.
+            // Screen order left to right. Mirrored, screen left is the car's left.
             const keys = root.mirrored ? root.rearKeys : root.rearKeys.slice().reverse()
-            const tilt = Math.tan(root.outerAngleDeg * Math.PI / 180) * 0.5
-            // Furthest first, so nearer boxes are drawn in front.
+            const tanA = Math.tan(root.outerAngleDeg * Math.PI / 180)
+            // Furthest first, so nearer panels are drawn in front.
             const order = [0, 1, 2, 3].sort((p, q) => root.cm(keys[q]) - root.cm(keys[p]))
             for (const i of order) {
                 const d = root.cm(keys[i])
                 if (!root.inRange(d)) continue
-                // 0 at fullCm or closer, 1 at rangeCm.
-                const t = Math.max(0, Math.min(1, (d - root.fullCm) / (root.rangeCm - root.fullCm)))
-                const near = 1 - t
-                const lineY = H * (root.farY + (1 - root.farY) * Math.pow(near, 1.6))
-                const h = H * (root.farHeight + (1 - root.farHeight) * Math.pow(near, 2))
-                // Perspective: further away, the box gets smaller. Outer boxes
-                // lean outwards, like the corner sensors' view.
-                const sc = root.farScale + (1 - root.farScale) * Math.pow(near, 1.2)
-                const outer = i === 0 || i === 3
-                const out = i === 0 ? -1 : 1                    // outwards on screen
-                const tanA = Math.tan(root.outerAngleDeg * Math.PI / 180)
-                const fullW = colW - gap
-                const boxW = fullW * sc
-                // Where the boxes sit: their full sections when close; at
-                // rangeCm, evenly spaced with a margin from the picture's
-                // edges (same gap between every pair of boxes). In between,
-                // they move with the same curve as their size.
-                const farW = fullW * root.farScale
-                const edge = W * root.farEdgeMargin
-                const farGap = (W - 2 * edge - 4 * farW) / 3
-                const nearCx = (i + 0.5) * colW
-                const farCx = edge + farW / 2 + i * (farW + farGap)
-                const k = 1 - Math.pow(near, 1.2)
-                const cx = nearCx + (farCx - nearCx) * k
-                const xa = cx - boxW / 2, xb = cx + boxW / 2
-                const lean = outer ? out * h * tanA * 0.5 : 0  // top edge shift
-                // Outer sections: tilt the ground line, outer end lower.
-                let ya = lineY, yb = lineY
-                const rise = outer ? tilt * boxW * (0.3 + 0.7 * t) : 0
-                if (i === 0) { ya = lineY + rise / 2; yb = lineY - rise / 2 }
-                if (i === 3) { ya = lineY - rise / 2; yb = lineY + rise / 2 }
+                // Perspective: 1 at the bumper, 0 at rangeCm (1/distance-like curve).
+                const t = Math.max(0, Math.min(1, d / root.rangeCm))
+                const p = (1 - t) / (1 + 1.6 * t)
+                const bottom = H * (root.farY + (root.nearY - root.farY) * p)
+                const lane = W * (root.farLane + (root.nearLane - root.farLane) * p)
+                const gap = lane * root.panelGap
+                const panelW = (lane - 3 * gap) / 4
+                const x0 = W / 2 - lane / 2 + i * (panelW + gap)
+                const x1 = x0 + panelW
+                const h = panelW * root.panelAspect
+                // Outer panels: top edge leans outwards.
+                const lean = i === 0 ? -h * tanA : (i === 3 ? h * tanA : 0)
+                const tl = { x: x0 + (i === 0 ? lean : 0), y: bottom - h }
+                const tr = { x: x1 + (i === 3 ? lean : 0), y: bottom - h }
                 const c = Qt.color(root.zoneColor(d))
-                const g = ctx.createLinearGradient(0, lineY, 0, lineY - h)
-                g.addColorStop(0.0, Qt.rgba(c.r, c.g, c.b, 0.80))
-                g.addColorStop(0.35, Qt.rgba(c.r, c.g, c.b, 0.38))
-                g.addColorStop(1.0, Qt.rgba(c.r, c.g, c.b, 0.0))
-                ctx.fillStyle = g
                 ctx.beginPath()
-                ctx.moveTo(xa, ya)
-                ctx.lineTo(xb, yb)
-                ctx.lineTo(xb + lean, yb - h)
-                ctx.lineTo(xa + lean, ya - h)
+                ctx.moveTo(x0, bottom)
+                ctx.lineTo(x1, bottom)
+                ctx.lineTo(tr.x, tr.y)
+                ctx.lineTo(tl.x, tl.y)
                 ctx.closePath()
+                ctx.fillStyle = Qt.rgba(c.r, c.g, c.b, 0.55)
                 ctx.fill()
-                ctx.strokeStyle = c
-                ctx.lineWidth = 3 + 5 * near
-                ctx.beginPath()
-                ctx.moveTo(xa, ya)
-                ctx.lineTo(xb, yb)
+                ctx.lineWidth = 1.5 + 1.5 * p
+                ctx.lineJoin = "round"
+                ctx.strokeStyle = Qt.rgba(Math.min(1, c.r * 1.1 + 0.08), Math.min(1, c.g * 1.1 + 0.08), Math.min(1, c.b * 1.1 + 0.08), 0.95)
                 ctx.stroke()
             }
         }
