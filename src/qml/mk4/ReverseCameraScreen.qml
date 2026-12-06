@@ -61,7 +61,7 @@ Rectangle {
 
     readonly property int rearClosest: closest(["rearLeft", "rearCenterLeft", "rearCenterRight", "rearRight"])
 
-    onParkingChanged: { overlay.requestPaint(); mini.requestPaint() }
+    onParkingChanged: overlay.requestPaint()
     onMirroredChanged: overlay.requestPaint()
 
     // Nothing behind this screen may be touched while it is up.
@@ -170,37 +170,16 @@ Rectangle {
             font { family: Mk4.font; pixelSize: 26; weight: Font.DemiBold } }
     }
 
-    // Car from above, front up: stacked blocks per zone (1 green, 2 yellow, 3 red).
+    // Car from above, front up, with all eight sectors (same look as the
+    // full parking sensor screen).
     Rectangle {
         anchors { right: parent.right; top: parent.top; margins: 16 }
-        width: 108; height: 150; radius: 10
+        width: 156; height: 226; radius: 10
         color: Qt.rgba(0.055, 0.063, 0.075, 0.85)
-        Canvas {
-            id: mini
-            anchors.fill: parent
-            onPaint: {
-                const ctx = getContext("2d")
-                ctx.reset()
-                ctx.fillStyle = "#c9cdd2"
-                ctx.fillRect(38, 40, 32, 70)
-                ctx.fillStyle = "#6b737a"
-                ctx.fillRect(42, 56, 24, 16)
-                ctx.fillRect(42, 88, 24, 12)
-                const rows = [
-                    { keys: ["frontLeft", "frontCenterLeft", "frontCenterRight", "frontRight"], y: 30, dir: -1 },
-                    { keys: ["rearLeft", "rearCenterLeft", "rearCenterRight", "rearRight"], y: 116, dir: 1 }
-                ]
-                for (const row of rows) {
-                    for (let i = 0; i < 4; ++i) {
-                        const d = root.cm(row.keys[i])
-                        const n = !root.inRange(d) ? 0 : (d < 40 ? 3 : (d < 90 ? 2 : 1))
-                        ctx.fillStyle = "#3A3F47"
-                        if (n === 0) ctx.fillRect(20 + i * 17, row.y, 14, 5)
-                        ctx.fillStyle = n ? root.zoneColor(d) : "#3A3F47"
-                        for (let j = 0; j < n; ++j) ctx.fillRect(20 + i * 17, row.y + row.dir * j * 7, 14, 5)
-                    }
-                }
-            }
+        PdcMiniView {
+            anchors { fill: parent; margins: 6 }
+            parking: root.parking
+            rangeCm: root.rangeCm
         }
     }
 

@@ -252,6 +252,7 @@ qt_add_resources(crankshaft-ui-slim "qml"
         qml/mk4/Mk4InfoBar.qml
         qml/mk4/ParkingScreen.qml
         qml/mk4/ReverseCameraScreen.qml
+        qml/mk4/PdcMiniView.qml
         qml/mk4/Mk4Shell.qml
         qml/mk4/MockIbus.qml
         qml/mk4/MenuScreen.qml
